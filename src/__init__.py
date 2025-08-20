@@ -1,7 +1,7 @@
 """
-Python CI/CD Demo Application Package - Development Branch
+Python CI/CD Demo Application Package - Staging Branch
 """
-__version__ = '1.0.0-dev'
+__version__ = '1.0.0-stage'
 __author__ = 'DevOps Team'
 __email__ = 'devops@company.com'
-__branch__ = 'dev'
+__branch__ = 'stage'

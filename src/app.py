@@ -35,7 +35,7 @@ def create_app():
             "environment": get_environment_info(),
             "status": "healthy",
             "version": config.VERSION,
-            "branch": "dev"  # This will be updated in each branch
+            "branch": "stage"  # This will be updated in each branch
         })
 
     @app.route('/health')

@@ -10,7 +10,7 @@ class TestApp(unittest.TestCase):
     
     def setUp(self):
         """Set up test client"""
-        os.environ['ENVIRONMENT'] = 'development'
+        os.environ['ENVIRONMENT'] = 'stage'
         os.environ['APP_NAME'] = 'Test App'
         
         self.app = create_app()
@@ -25,7 +25,7 @@ class TestApp(unittest.TestCase):
         data = json.loads(response.data)
         self.assertIn('message', data)
         self.assertEqual(data['status'], 'healthy')
-        self.assertEqual(data['branch'], 'dev')
+        self.assertEqual(data['branch'], 'stage')
     
     def test_health_check(self):
         """Test health check endpoint"""

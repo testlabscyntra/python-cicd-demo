@@ -12,12 +12,21 @@ COPY . .
 # Create logs directory
 RUN mkdir -p logs
 
+# Create non-root user for security
+RUN useradd --create-home --shell /bin/bash app \
+    && chown -R app:app /app
+USER app
+
 # Expose port
 EXPOSE 5000
 
 # Set environment variables
 ENV PYTHONPATH=/app
-ENV ENVIRONMENT=development
+ENV ENVIRONMENT=staging
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:5000/health || exit 1
 
 # Run the application
-CMD ["python", "-m", "src.app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "src.app:app"]

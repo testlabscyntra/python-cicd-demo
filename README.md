@@ -1,79 +1,53 @@
-# Python CI/CD Demo Application - Development Branch
+# Python CI/CD Demo Application - Staging Branch
 
-## 🚀 Development Environment
+## 🎭 Staging Environment
 
-This is the **development branch** where all new features and changes are developed.
+This is the **staging branch** that contains code ready for testing before production deployment.
+
+### Features
+
+- ✅ Production-like configuration
+- ✅ Gunicorn WSGI server
+- ✅ Security hardened
+- ✅ Performance optimized
+- ✅ Comprehensive logging
 
 ### Quick Start
 
-1. **Clone and setup:**
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/python-cicd-demo.git
-   cd python-cicd-demo
-   git checkout dev
-   ```
+```bash
+# Clone and setup
+git clone https://github.com/YOUR_USERNAME/python-cicd-demo.git
+cd python-cicd-demo
+git checkout stage
 
-2. **Create virtual environment:**
-    ```bash
-    python -m venv venv
-    source venv/bin/activate  # On Windows: venv\Scripts\activate
-    ```
+# Install dependencies
+pip install -r requirements.txt
 
-3. **Install dependencies:**
-    ```bash
-    pip install -r requirements.txt
-    pip install -r requirements-dev.txt
-    ```
-
-
-4. **Set up environment:**
-    ```bash
-    cp .env.example .env
-
-    # Edit .env with your settings
-    ```
-
-5. **Run the application:**
-    ```bash
-    python -m src.app
-    ```
-
-
-6. **Test the application:**
-    ```bash
-    curl http://localhost:5000/
-    ```
-
-
-### Development Features
-
-✅ Debug mode enabled
-✅ Detailed logging
-✅ Hot reload
-✅ Development database
-✅ Enhanced error messages
-
+# Run with gunicorn
+gunicorn --bind 0.0.0.0:5000 src.app:app
+```
 ### API Endpoints
 
-GET / - Home (shows dev branch info)
+GET / - Home (shows stage branch info)
 GET /health - Health check
 GET /version - Version info
 
-### Testing
+### Docker Usage
     ```bash
-    # Run tests
-    python -m pytest
+    # Build image
+    docker build -t python-cicd-demo:staging .
 
-    # Run with coverage
-    python -m pytest --cov=src
+    # Run container
+    docker run -p 5000:5000 python-cicd-demo:staging
     ```
-
+    
 ### Branch Purpose
 This branch is used for:
 
-🔧 New feature development
-🐛 Bug fixes
-🧪 Experimental changes
-📝 Documentation updates
+🧪 User acceptance testing
+🔍 Quality assurance
+📊 Performance testing
+🛡️ Security testing
+📋 Release preparation
 
-**Note:** Code from this branch will be automatically merged to stage via Azure DevOps pipeline when ServiceNow change requests are approved.
+**Note:** This branch receives automatic merges from dev via Azure DevOps pipeline triggered by ServiceNow change approvals.
