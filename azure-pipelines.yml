@@ -1,0 +1,144 @@
+# Azure DevOps Pipeline for Python App
+# Triggered by ServiceNow Change Request
+
+trigger: none # Disable automatic triggers
+pr: none # Disable PR triggers
+
+# Custom trigger via REST API from ServiceNow
+resources:
+  webhooks:
+    - webhook: ServiceNowChangeRequest
+      connection: ServiceNowWebhook
+
+variables:
+  - group: 'ServiceNow-Variables'
+  - group: 'GitHub-Variables'
+  - name: pythonVersion
+    value: '3.9'
+
+stages:
+- stage: ValidateChange
+  displayName: 'Validate ServiceNow Change'
+  jobs:
+  - job: ValidateChangeRequest
+    displayName: 'Validate Change Request'
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - task: PowerShell@2
+      displayName: 'Validate ServiceNow Change Status'
+      inputs:
+        targetType: 'inline'
+        script: |
+          $changeNumber = "$(SERVICENOW_CHANGE_NUMBER)"
+          $changeStatus = "$(SERVICENOW_CHANGE_STATUS)"
+          
+          Write-Host "Change Number: $changeNumber"
+          Write-Host "Change Status: $changeStatus"
+          
+          if ($changeStatus -ne "Approved") {
+              Write-Host "##vso[task.logissue type=error]Change request $changeNumber is not approved. Current status: $changeStatus"
+              exit 1
+          }
+          
+          Write-Host "Change request $changeNumber is approved. Proceeding with deployment."
+
+- stage: Build
+  displayName: 'Build and Test'
+  dependsOn: ValidateChange
+  jobs:
+  - job: BuildJob
+    displayName: 'Build Python Application'
+    pool:
+      vmImage: 'ubuntu-latest'
+    
+    steps:
+    - checkout: self
+      fetchDepth: 0
+    
+    - task: UsePythonVersion@0
+      inputs:
+        versionSpec: '$(pythonVersion)'
+      displayName: 'Use Python $(pythonVersion)'
+    
+    - script: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+      displayName: 'Install dependencies'
+    
+    - script: |
+        # Create .env file for testing
+        echo "APP_NAME=CI/CD Test App" > .env
+        echo "ENVIRONMENT=test" >> .env
+        echo "DEBUG=false" >> .env
+        echo "LOG_LEVEL=INFO" >> .env
+      displayName: 'Create test environment file'
+    
+    - script: |
+        # Run linting
+        flake8 src/ tests/ --max-line-length=88 --extend-ignore=E203,W503
+        
+        # Check code formatting
+        black --check src/ tests/
+        
+        # Check import sorting
+        isort --check-only src/ tests/
+      displayName: 'Code quality checks'
+      continueOnError: true
+    
+    - script: |
+        python -m pytest tests/ --junitxml=junit/test-results.xml --cov=src --cov-report=xml --cov-report=term-missing
+      displayName: 'Run tests with coverage'
+    
+    - script: |
+        # Security scan
+        bandit -r src/ -f json -o bandit-report.json
+      displayName: 'Security scan'
+      continueOnError: true
+    
+    - task: PublishTestResults@2
+      condition: succeededOrFailed()
+      inputs:
+        testResultsFiles: '**/test-*.xml'
+        testRunTitle: 'Publish test results for Python $(pythonVersion)'
+    
+    - task: PublishCodeCoverageResults@1
+      inputs:
+        codeCoverageTool: Cobertura
+        summaryFileLocation: '$(System.DefaultWorkingDirectory)/**/coverage.xml'
+
+- stage: MergeToStage
+  displayName: 'Merge Dev to Stage'
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+  - job: MergeBranches
+    displayName: 'Merge dev to stage branch'
+    pool:
+      vmImage: 'ubuntu-latest'
+    
+    steps:
+    - checkout: self
+      persistCredentials: true
+      fetchDepth: 0
+    
+    - task: PowerShell@2
+      displayName: 'Configure Git and Merge'
+      inputs:
+        targetType: 'inline'
+        script: |
+          git config --global user.email "azuredevops@company.com"
+          git config --global user.name "Azure DevOps Pipeline"
+          
+          # Checkout stage branch
+          git checkout stage
+          git pull origin stage
+          
+          # Merge dev into stage
+          git merge origin/dev --no-ff -m "Automated merge from dev to stage via ServiceNow Change: $(SERVICENOW_CHANGE_NUMBER)"
+          
+          # Push changes
+          git push origin stage
+          
+          Write-Host "Successfully merged dev branch to stage"
