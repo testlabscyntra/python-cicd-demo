@@ -1,0 +1,14 @@
+# Testing
+pytest==7.4.2
+pytest-cov==4.1.0
+pytest-mock==3.10.0
+coverage==7.3.2
+
+# Code Quality
+flake8==6.0.0
+black==23.7.0
+isort==5.12.0
+
+# Development Tools
+pre-commit==3.3.3
+bandit==1.7.5
